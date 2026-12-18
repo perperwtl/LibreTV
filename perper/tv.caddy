@@ -1,0 +1,27 @@
+# Body of the tv.perperwtl.com site. /etc/caddy/Caddyfile: tv.perperwtl.com { import /opt/libretv/repo/perper/tv.caddy }
+# Login is the anime site's gateway (same account, 1-year cookie). LibreTV's own password screen is skipped:
+# after the gateway check Caddy adds a pre-signed LibreTV session ({$LIBRETV_SESSION}, /etc/caddy/libretv.env).
+@compress not header Range *
+encode @compress zstd gzip
+route {
+	handle /auth/* {
+		reverse_proxy 127.0.0.1:8334
+	}
+	@public path /manifest.webmanifest /favicon.ico /icons/*
+	handle @public {
+		reverse_proxy 127.0.0.1:8337
+	}
+	forward_auth 127.0.0.1:8334 {
+		uri /auth/check
+	}
+	reverse_proxy 127.0.0.1:8337 {
+		header_up Cookie "{http.request.header.Cookie}; ltv_session={$LIBRETV_SESSION}"
+		flush_interval -1
+	}
+}
+log {
+	output file /var/log/caddy/tv-access.log {
+		roll_size 10MiB
+		roll_keep 3
+	}
+}
