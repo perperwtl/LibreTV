@@ -9,6 +9,9 @@ services:
     env_file: /opt/libretv/.env  # PASSWORD, PROXY_SECRET
     environment:
       COOKIE_SECURE: "true"
+      # Node resolves DNS on 4 threads by default: with 40 sources a few dead domains block them all
+      # and every healthy source times out too (22 Dec: 0/41 sources answered with 4, 31/41 with 64).
+      UV_THREADPOOL_SIZE: "64"
       # Checked 2026-12-17: search works from the server and streams load from home. Add more in 设置 → 源管理.
       DEFAULT_SOURCES: >-
         [{"name":"红牛资源","url":"https://www.hongniuzy2.com/api.php/provide/vod"},

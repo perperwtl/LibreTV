@@ -193,6 +193,15 @@ describe('POST /api/search', () => {
     expect(await fresh.json()).toEqual({ list: [], failures: [] });
   });
 
+  it('全部源失败的空结果不缓存，重试能拿到恢复后的结果', async () => {
+    const body = { wd: '重试剧', sources: [{ key: 'r', name: '源R', url: 'https://cms.example.com/retry' }] };
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('down', { status: 500 })));
+    for (const stream of [false, true]) await (await POST(makeRequest(body, stream))).text();
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(cmsList([{ vod_id: 1, vod_name: '重试剧', type_name: '国产剧' }]))));
+    const data = await (await POST(makeRequest(body))).json() as SearchResponse;
+    expect(data.list).toHaveLength(1);
+  });
+
   it('未登录返回 401，未配置密码返回 503', async () => {
     vi.stubGlobal('fetch', vi.fn());
     const saved = process.env.PASSWORD;

@@ -8,6 +8,7 @@ import { SourceManagerDrawer } from './source-manager';
 import { HistoryPanel } from './history-panel';
 import { requestShowDownloadManager } from './download-manager';
 import { Icon, type IconName } from './icon';
+import { useQueryClient } from '@tanstack/react-query';
 import { SearchHistoryDropdown, useSearchHistory } from './search-history';
 import { cn } from '@/lib/utils';
 
@@ -20,6 +21,7 @@ export function Header({ showSearch = false }: { showSearch?: boolean }) {
   /** 移动端（<sm）折叠菜单：窄屏放不下 5 个导航项 + 3 个图标按钮 */
   const [menuOpen, setMenuOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const queryClient = useQueryClient();
   // 与首页搜索框共用同一套「最近搜索」下拉逻辑
   const searchHistory = useSearchHistory(query);
 
@@ -30,6 +32,7 @@ export function Header({ showSearch = false }: { showSearch?: boolean }) {
     if (!q) return;
     searchHistory.close();
     closeMenu();
+    void queryClient.resetQueries({ queryKey: ['search', q] }); // 主动搜索不吃旧缓存，同首页 runSearch
     router.push(`/?s=${encodeURIComponent(q)}`, { scroll: false });
     // 顶栏搜索一并写入最近搜索（此前只有首页会记录）
     searchHistory.record(q);

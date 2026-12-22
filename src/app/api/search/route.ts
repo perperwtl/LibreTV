@@ -22,6 +22,12 @@ function searchCacheKey(wd: string, sources: SourceConfig[], filterAdult: boolea
   return `search:${wd}\n${filterAdult ? 1 : 0}\n${urls}`;
 }
 
+/** 因源失败而空手而归的结果不缓存，否则用户重试只会拿回同一个空列表 */
+function cacheSearch(key: string, payload: SearchResponse): void {
+  if (payload.list.length === 0 && payload.failures.length > 0) return;
+  setCache(key, payload, SEARCH_CACHE_TTL);
+}
+
 /**
  * 每个源最多抓取的页数。
  * 第一页响应会带回 pagecount（源站真实总页数），实际抓取页数 = min(pagecount, 该值)。
@@ -226,7 +232,7 @@ export async function POST(req: Request) {
   if (!isStream) {
     const outcomes = await Promise.all(sources.map((source) => searchSource(source, wd)));
     const payload = aggregateOutcomes(outcomes, wd, filterAdult);
-    setCache(cacheKey, payload, SEARCH_CACHE_TTL);
+    cacheSearch(cacheKey, payload);
     return NextResponse.json(payload);
   }
 
@@ -256,7 +262,7 @@ export async function POST(req: Request) {
       );
 
       const payload = aggregateOutcomes(outcomes, wd, filterAdult);
-      setCache(cacheKey, payload, SEARCH_CACHE_TTL);
+      cacheSearch(cacheKey, payload);
       send({ type: 'done', list: payload.list, failures: payload.failures });
       closed = true;
       try {
